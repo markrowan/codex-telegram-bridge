@@ -30,6 +30,10 @@ function messageText(item: any): string | undefined {
   return typeof item.text === 'string' && item.text.trim() ? item.text : undefined;
 }
 function telegramDeclaration(text: string): { kind?: 'internal' | 'attention'; body: string } {
+  const scientistReturn = '[[telegram:internal]]\n[[athena:return]]\n';
+  if (text.startsWith(scientistReturn) && text.slice(scientistReturn.length).trim()) {
+    return { kind: 'internal', body: text.slice(scientistReturn.length) };
+  }
   const header = /^\[\[telegram:(internal|attention)\]\](?:\r?\n|$)/.exec(text);
   if (!header) return { body: text };
   const body = text.slice(header[0].length);
@@ -611,16 +615,7 @@ export class Controller {
   private notificationMode(threadId: string): 'all' | 'important' {
     return this.store.data.threads[threadId]?.notificationMode === 'important' ? 'important' : 'all';
   }
-  private telegramReply(threadId: string, turnId?: string): boolean {
-    return Object.values(this.store.data.updates).some(dispatch =>
-      dispatch.threadId === threadId && ['turn/start', 'turn/steer'].includes(dispatch.operation ?? '')
-      && ['dispatching', 'accepted', 'uncertain'].includes(dispatch.state)
-      && (!turnId || dispatch.turnId === turnId
-        // A response may arrive before the start RPC result. An unresolved send
-        // without a turn ID remains ambiguous after restart: preserve replies.
-        || (!dispatch.turnId && ['dispatching', 'uncertain'].includes(dispatch.state))));
-  }
-  private async relayItem(threadId: string, item: any, turnId?: string): Promise<void> {
+  private async relayItem(threadId: string, item: any): Promise<void> {
     const text = messageText(item);
     if (!text || !item.id) return;
     const key = this.itemKey(threadId, item.id, text);
@@ -632,7 +627,7 @@ export class Controller {
       // attempts and uncertainty; changing mode never reclassifies an old send.
       const existingChunks = Object.keys(this.store.data.deliveries).some(candidate => candidate.startsWith(key + ':'));
       if (!existingChunks && this.notificationMode(threadId) === 'important'
-        && declaration.kind === 'internal' && !this.telegramReply(threadId, turnId)) {
+        && declaration.kind === 'internal') {
         this.store.data.deliveries[key] = { text: '', state: 'suppressed', policyReason: 'telegram_internal' };
         this.store.save(); return;
       }
@@ -689,7 +684,7 @@ export class Controller {
       for (const turn of result.data ?? []) {
         state.activeTurn = turn.status === 'inProgress' ? turn.id : undefined;
         if (turn.status !== 'inProgress') {
-          for (const item of turn.items ?? []) await this.relayItem(threadId, item, turn.id);
+          for (const item of turn.items ?? []) await this.relayItem(threadId, item);
           await this.relayOutcome(threadId, turn);
         }
       }
@@ -724,7 +719,7 @@ export class Controller {
       if (this.fileItems.size >= 500) this.fileItems.delete(this.fileItems.keys().next().value!);
       this.fileItems.set(`${p.threadId}:${p.item.id}`, p.item);
     }
-    if (message.method === 'item/completed') await this.relayItem(p.threadId, p.item, p.turnId);
+    if (message.method === 'item/completed') await this.relayItem(p.threadId, p.item);
     if (message.method === 'turn/started') {
       this.store.data.threads[p.threadId].activeTurn = p.turn?.id; this.store.save();
       const typingTurn = this.typingTurns.get(p.threadId);

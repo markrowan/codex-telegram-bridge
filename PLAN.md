@@ -70,3 +70,7 @@ The operator accepted Telegram as the selective attention channel while Codex re
 A routine designation is an explicit application protocol, not a native silent-turn feature or proof of message origin. The model still responds in Codex. The bridge makes the delivery decision. Approval-authority judgment remains with the coordinating agent; actual platform requests must stay reachable.
 
 Scope is the bridge and its existing per-thread delivery policy. No new dependency, service, classifier model, coordinator, periodic digest or state database. Do not restart or reconfigure Codex, alter engineering-owner routing or touch production/science operations. Keep private recipient identities and deployment evidence outside the public repository. Retain a rollback route without discarding or resetting delivery state.
+# Important-mode routing correction
+
+- [ ] Treat an explicit internal declaration as item-level routing, including within an authenticated Telegram reply turn. Preserve normal visible replies and already recorded uncertain sends.
+- [ ] Exercise live, history and ambiguous input cases with the existing controller tests. Review and release through the existing bridge route.
