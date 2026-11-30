@@ -1008,12 +1008,13 @@ test('default all mode and other watched threads retain their replies', async ()
   assert.equal(f.store.data.threads.beta.notificationMode, undefined);
 });
 
-test('known Telegram replies override an internal declaration in both live delivery and history', async () => {
+test('internal items stay in Codex during an authenticated Telegram reply in live delivery and history', async () => {
   for (const history of [false, true]) {
     const f = notificationFixture();
     await f.controller.process(f.message(1, 'Please answer this'));
-    const item = { type: 'agentMessage', id: 'direct-telegram', text: '[[telegram:internal]]\nYour direct answer.' };
-    replayItems(f, [item], 'started');
+    const item = { type: 'agentMessage', id: 'direct-telegram', text: '[[telegram:internal]]\n[[athena:return]]\nReviewed the `[[telegram:internal]]` routing evidence.' };
+    const answer = { type: 'agentMessage', id: 'visible-telegram-reply', text: 'Visible reply.' };
+    replayItems(f, [item, answer], 'started');
     if (history) {
       const restarted = new Controller(new Store(f.file), f.codex, f.telegram, []);
       await restarted.reconcile('alpha'); await restarted.reconcile('alpha');
@@ -1022,7 +1023,8 @@ test('known Telegram replies override an internal declaration in both live deliv
       await f.controller.reconcile('alpha');
     }
     assert.equal(f.sent.length, 1);
-    assert.match(f.sent[0].text, /Your direct answer/);
+    assert.match(f.sent[0].text, /Visible reply/);
+    assert.equal(itemDelivery(new Store(f.file), item.id).state, 'suppressed');
     assert.ok(!f.sent[0].text.includes('[[telegram:'));
   }
 });
@@ -1033,7 +1035,7 @@ test('a human steer preserves the known active turn even when the RPC response l
   f.codex.request = async (method, params) => method === 'turn/steer' ? {} : original(method, params);
   await f.controller.process(f.message(1, 'Answer me in this turn'));
   assert.equal(f.store.data.updates['1'].turnId, 'running');
-  await f.controller.notification(relayEvent({ type: 'agentMessage', id: 'steer-answer', text: '[[telegram:internal]]\nAnswer to the steer.' }, 'running'));
+  await f.controller.notification(relayEvent({ type: 'agentMessage', id: 'steer-answer', text: 'Answer to the steer.' }, 'running'));
   await f.controller.notification(relayEvent({ type: 'agentMessage', id: 'other-turn', text: '[[telegram:internal]]\nUnrelated internal result.' }, 'elsewhere'));
   assert.equal(f.sent.length, 1);
   assert.match(f.sent[0].text, /Answer to the steer/);
@@ -1043,7 +1045,7 @@ test('a human steer preserves the known active turn even when the RPC response l
 
 test('a reply arriving before the input RPC result is preserved and remains deduplicated', async () => {
   const f = notificationFixture(); const original = f.codex.request.bind(f.codex);
-  const item = { type: 'agentMessage', id: 'early-answer', text: '[[telegram:internal]]\nAn immediate answer.' };
+  const item = { type: 'agentMessage', id: 'early-answer', text: 'An immediate answer.' };
   f.codex.request = async (method, params) => {
     if (method === 'turn/start') {
       assert.equal(f.store.data.updates['1'].state, 'dispatching');
@@ -1058,7 +1060,7 @@ test('a reply arriving before the input RPC result is preserved and remains dedu
   assert.equal(f.store.data.updates['1'].turnId, 'started');
 });
 
-test('an unresolved Telegram input without a turn id fails open after restart; a rejected input does not', async () => {
+test('an unresolved Telegram input cannot override an internal declaration after restart', async () => {
   for (const rejected of [false, true]) {
     const f = notificationFixture(); const original = f.codex.request.bind(f.codex);
     f.codex.request = async (method, params) => {
@@ -1071,7 +1073,8 @@ test('an unresolved Telegram input without a turn id fails open after restart; a
     const store = new Store(f.file);
     const restarted = new Controller(store, f.codex, f.telegram, []);
     await restarted.notification(relayEvent({ type: 'agentMessage', id: 'after-uncertain', text: '[[telegram:internal]]\nA possible direct answer.' }, 'unproved-turn'));
-    assert.equal(f.sent.length, rejected ? 1 : 2);
+    assert.equal(f.sent.length, 1);
+    assert.equal(itemDelivery(store, 'after-uncertain').state, 'suppressed');
     assert.equal(store.data.updates['1'].state, rejected ? 'rejected' : 'uncertain');
   }
 });

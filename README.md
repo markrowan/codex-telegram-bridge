@@ -77,7 +77,7 @@ In important mode, an exact internal declaration suppresses that item in Telegra
 
 This is a bridge delivery contract, not a native silent-response feature. The assistant must still produce whatever responses its Codex interface requires. It should designate ordinary staging coordination, expected waits, local corrections and unchanged status as internal. Decisions outside existing authority, material risk, meaningful verified outcomes, changes requiring steering and recurring missed checkpoints warrant attention. Direct operator questions should receive a normal answer.
 
-Authenticated Telegram replies remain protected against an accidental internal designation. Actual platform approval and question cards, failed/interrupted turn notices and delivery failures use their existing paths. An attention declaration never grants permission for an operational action.
+Reply to authenticated Telegram questions with a normal visible answer. An explicit internal declaration applies to its item even when the turn contains a Telegram reply. Actual platform approval and question cards, failed/interrupted turn notices and delivery failures use their existing paths. An attention declaration never grants permission for an operational action.
 
 Live delivery and history recovery apply the same policy. Intentionally suppressed items stay suppressed across reconnects and mode changes; previously attempted or uncertain deliveries retain their original disposition. Changing the mode does not reset the journal, replay old history or change the selected conversation.
 
